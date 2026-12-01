@@ -584,7 +584,7 @@ async function cargarPacientes() {
 function renderPacientes(pacs) {
   const el = document.getElementById('lista-pacientes');
   if (!pacs.length) {
-    el.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">👤</div><p>No hay pacientes todavía</p><button class="btn btn-primary" onclick="abrirModalPac()">＋ Agregar primero</button></div>`;
+    el.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon"></div><p>No hay pacientes todavía</p><button class="btn btn-primary" onclick="abrirModalPac()">＋ Agregar primero</button></div>`;
     return;
   }
   el.innerHTML = pacs.map(p => `
@@ -592,8 +592,8 @@ function renderPacientes(pacs) {
       <div class="pac-avatar">${p.nombre.charAt(0).toUpperCase()}</div>
       <div class="pac-name">${p.nombre}</div>
       <div class="pac-meta">
-        ${p.edad ? `<span>🎂 ${p.edad} años</span>` : ''}
-        ${p.ultima_rutina ? `<span>📅 ${formatFecha(p.ultima_rutina)}</span>` : '<span>Sin rutinas aún</span>'}
+        ${p.edad ? `<span>${p.edad} años</span>` : ''}
+        ${p.ultima_rutina ? `<span>${formatFecha(p.ultima_rutina)}</span>` : '<span>Sin rutinas aún</span>'}
       </div>
       ${p.objetivo ? `<div><span class="pac-badge">${p.objetivo.substring(0,30)}${p.objetivo.length>30?'...':''}</span></div>` : ''}
       ${p.total_rutinas ? `<div style="font-size:11px;color:var(--muted)">${p.total_rutinas} rutina${p.total_rutinas>1?'s':''} guardada${p.total_rutinas>1?'s':''}</div>` : ''}
@@ -611,7 +611,7 @@ function abrirModalPac() {
 
 async function guardarPaciente() {
   const nombre = document.getElementById('mp-nombre').value.trim();
-  if (!nombre) { toast('⚠️ El nombre es obligatorio'); return; }
+  if (!nombre) { toast('El nombre es obligatorio'); return; }
   const data = {
     nombre,
     edad: document.getElementById('mp-edad').value || null,
@@ -621,13 +621,13 @@ async function guardarPaciente() {
   };
   if (editandoPacId) {
     await fetch(`/api/pacientes/${editandoPacId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
-    toast('✅ Paciente actualizado');
+    toast('Paciente actualizado');
     pacienteActual = { ...pacienteActual, ...data };
     renderFicha();
   } else {
     const res = await fetch('/api/pacientes', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
     const { id } = await res.json();
-    toast('✅ Paciente creado');
+    toast('Paciente creado');
     cerrarModal('modal-pac');
     cargarPacientes();
     abrirFicha(id);
@@ -657,8 +657,8 @@ function renderFicha() {
   document.getElementById('ficha-meta').textContent = meta || 'Sin datos adicionales';
   const tags = document.getElementById('ficha-tags');
   tags.innerHTML = '';
-  if (p.objetivo) tags.innerHTML += `<span class="tag tag-obj">🎯 ${p.objetivo}</span>`;
-  if (p.lesiones) tags.innerHTML += `<span class="tag tag-les">⚠️ ${p.lesiones}</span>`;
+  if (p.objetivo) tags.innerHTML += `<span class="tag tag-obj">${p.objetivo}</span>`;
+  if (p.lesiones) tags.innerHTML += `<span class="tag tag-les">${p.lesiones}</span>`;
 }
 
 function editarPaciente() {
@@ -675,7 +675,7 @@ function editarPaciente() {
 async function eliminarPaciente() {
   if (!confirm(`¿Eliminar a ${pacienteActual.nombre} y todas sus rutinas?`)) return;
   await fetch(`/api/pacientes/${pacienteActual.id}`, { method:'DELETE' });
-  toast('🗑 Paciente eliminado');
+  toast('Paciente eliminado');
   navTo('page-pacientes', document.querySelector('.topbar nav a'));
   cargarPacientes();
 }
@@ -686,20 +686,20 @@ async function cargarRutinas() {
   const rutinas = await res.json();
   const el = document.getElementById('lista-rutinas');
   if (!rutinas.length) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>Este paciente no tiene rutinas todavía</p><button class="btn btn-primary" onclick="nuevaRutina()">＋ Crear primera rutina</button></div>`;
+    el.innerHTML = `<div class="empty"><div class="empty-icon"></div><p>Este paciente no tiene rutinas todavía</p><button class="btn btn-primary" onclick="nuevaRutina()">＋ Crear primera rutina</button></div>`;
     return;
   }
   el.innerHTML = rutinas.map(r => `
     <div class="rutina-item">
-      <div class="ri-icon">📋</div>
+      <div class="ri-icon"></div>
       <div class="ri-info" onclick="abrirRutina(${r.id})" style="cursor:pointer;flex:1">
         <div class="ri-name">${r.nombre}</div>
-        <div class="ri-meta">📅 ${formatFecha(r.fecha)}</div>
+        <div class="ri-meta">${formatFecha(r.fecha)}</div>
       </div>
       <div class="ri-actions">
-        <button class="btn btn-sm" onclick="abrirRutina(${r.id})">✏️ Editar</button>
-        <button class="btn btn-sm" onclick="descargarPDFById(${r.id},'${r.nombre}')">📄 PDF</button>
-        <button class="btn btn-sm btn-danger" onclick="eliminarRutina(${r.id})">🗑</button>
+        <button class="btn btn-sm" onclick="abrirRutina(${r.id})">Editar</button>
+        <button class="btn btn-sm" onclick="descargarPDFById(${r.id},'${r.nombre}')">PDF</button>
+        <button class="btn btn-sm btn-danger" onclick="eliminarRutina(${r.id})"></button>
       </div>
     </div>
   `).join('');
@@ -739,8 +739,8 @@ async function abrirRutina(id) {
 async function guardarRutina() {
   const nombre = document.getElementById('rut-nombre').value.trim();
   const fecha = document.getElementById('rut-fecha').value;
-  if (!nombre) { toast('⚠️ Poné un nombre a la rutina'); return; }
-  if (!fecha)  { toast('⚠️ Seleccioná una fecha'); return; }
+  if (!nombre) { toast('Poné un nombre a la rutina'); return; }
+  if (!fecha)  { toast('Seleccioná una fecha'); return; }
   guardarSesActual();
   const dias = { 1: sesState[1], 2: sesState[2], 3: sesState[3] };
   if (rutinaActual) {
@@ -749,7 +749,7 @@ async function guardarRutina() {
       body: JSON.stringify({ nombre, fecha, dias })
     });
     rutinaActual = { ...rutinaActual, nombre, fecha, dias };
-    toast('✅ Rutina actualizada');
+    toast('Rutina actualizada');
   } else {
     const res = await fetch(`/api/pacientes/${pacienteActual.id}/rutinas`, {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -757,14 +757,14 @@ async function guardarRutina() {
     });
     const { id } = await res.json();
     rutinaActual = { id, nombre, fecha, dias };
-    toast('✅ Rutina guardada');
+    toast('Rutina guardada');
   }
 }
 
 async function eliminarRutina(id) {
   if (!confirm('¿Eliminar esta rutina?')) return;
   await fetch(`/api/rutinas/${id}`, { method:'DELETE' });
-  toast('🗑 Rutina eliminada');
+  toast('Rutina eliminada');
   cargarRutinas();
 }
 
@@ -1153,7 +1153,7 @@ async function cargarSelectEjercicios() {
 
   if (conCargas.length) {
     const grp = document.createElement('optgroup');
-    grp.label = '📊 Con historial';
+    grp.label = 'Con historial';
     conCargas.forEach(e => { const o=document.createElement('option'); o.value=e; o.textContent=e; grp.appendChild(o); });
     sel.appendChild(grp);
   }
@@ -1223,8 +1223,8 @@ async function guardarCarga() {
   const ej = document.getElementById('carga-ej').value;
   const fecha = document.getElementById('carga-fecha').value;
   const kg = document.getElementById('carga-kg').value;
-  if (!ej)    { toast('⚠️ Seleccioná un ejercicio'); return; }
-  if (!fecha) { toast('⚠️ Seleccioná una fecha'); return; }
+  if (!ej)    { toast('Seleccioná un ejercicio'); return; }
+  if (!fecha) { toast('Seleccioná una fecha'); return; }
   await fetch(`/api/pacientes/${pacienteActual.id}/cargas`, {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ ejercicio:ej, fecha, kg:kg||null,
@@ -1234,7 +1234,7 @@ async function guardarCarga() {
   document.getElementById('carga-kg').value='';
   document.getElementById('carga-reps').value='';
   document.getElementById('carga-rir').value='';
-  toast('✅ Carga registrada');
+  toast('Carga registrada');
   cargarHistorialCarga();
   cargarSelectEjercicios();
 }
@@ -1242,7 +1242,7 @@ async function guardarCarga() {
 async function eliminarCarga(id) {
   if (!confirm('¿Eliminar este registro?')) return;
   await fetch(`/api/cargas/${id}`, { method:'DELETE' });
-  toast('🗑 Registro eliminado');
+  toast('Registro eliminado');
   cargarHistorialCarga();
 }
 
