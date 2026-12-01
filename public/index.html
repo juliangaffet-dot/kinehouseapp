@@ -126,6 +126,310 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
   .rutina-item .ri-actions{opacity:1}
 }
 </style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+
+/* ============================================================
+   KINE HOUSE · Estética de marca para la app de rutinas
+   Va en un <style> propio, después del <style> original
+   (así lo pisa).
+   Paleta: oliva #7b753f · gris #3c393a · arena #faf4f0
+   ============================================================ */
+
+:root {
+  --bg: #faf4f0;
+  --card: #ffffff;
+  --dark: #3c393a;
+  --mid: #3c393a;
+  --accent: #7b753f;
+  --accent2: #5f5a30;
+  --accent-light: #A39C5E;
+  --text: #3c393a;
+  --muted: #7a7470;
+  --border: #e6ddd2;
+  --radius: 0px;
+  --shadow: none;
+  --track: 0.2em;
+}
+
+body {
+  font-family: 'Poppins', -apple-system, 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+input, select, textarea, button { font-family: 'Poppins', sans-serif; }
+
+/* ---------- Barra superior ---------- */
+.topbar {
+  background: var(--bg);
+  color: var(--text);
+  height: 72px;
+  border-bottom: 1px solid var(--accent);
+  box-shadow: none;
+}
+.topbar .logo img { height: 60px; mix-blend-mode: multiply; }
+.topbar nav a {
+  color: var(--text);
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  border-bottom: 2px solid transparent;
+}
+.topbar nav a:hover { background: transparent; color: var(--accent); }
+.topbar nav a.active { background: transparent; color: var(--text); border-bottom-color: var(--accent); }
+
+/* ---------- Títulos ---------- */
+#page-pacientes h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+}
+#page-pacientes h1::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  background: var(--accent);
+  margin-bottom: 14px;
+}
+#page-pacientes h1 + p { font-weight: 300; color: var(--muted); letter-spacing: 0.02em; }
+
+.card-title, .modal h3 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text);
+}
+.card-title::before, .modal h3::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  background: var(--accent);
+  vertical-align: middle;
+  margin-right: 12px;
+}
+
+.btn-back { color: var(--muted); font-size: 11px; letter-spacing: var(--track); text-transform: uppercase; }
+.btn-back:hover { color: var(--accent); }
+
+/* ---------- Botones ---------- */
+.btn {
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px solid #d3cabd;
+  background: #fff;
+  color: var(--text);
+  box-shadow: none;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); background: #fff; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn-primary:hover { background: var(--dark); border-color: var(--dark); color: var(--bg); }
+.btn-danger { background: #fff; border-color: #d9a3a2; color: #b5403f; }
+.btn-danger:hover { background: #b5403f; border-color: #b5403f; color: #fff; }
+
+/* ---------- Formularios ---------- */
+.form-group label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.form-group input, .form-group select, .form-group textarea, #buscar-pac {
+  border-radius: 0;
+  border: 1px solid #d3cabd;
+  background: #fff;
+  font-size: 13px;
+  color: var(--text);
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus, #buscar-pac:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+/* ---------- Tarjetas genéricas ---------- */
+.card {
+  background: var(--card);
+  border-radius: 0;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+/* ---------- Lista de pacientes ---------- */
+#lista-pacientes { gap: 18px; }
+.pac-card {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 16px;
+  align-content: start;
+  background: var(--card);
+  border-radius: 0;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  box-shadow: none;
+  padding: 24px;
+  transition: transform .15s, box-shadow .15s;
+}
+.pac-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(60,57,58,.10); border-color: var(--border); border-left-color: var(--accent); }
+.pac-card > *:not(.pac-avatar):not(.pac-name) { grid-column: 1 / -1; }
+.pac-card .pac-avatar {
+  width: 40px; height: 40px; margin: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-size: 16px; font-weight: 600;
+}
+.pac-card .pac-name {
+  margin: 0;
+  align-self: center;
+  font-size: 15px; font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  color: var(--text);
+}
+.pac-card .pac-meta { margin-top: 16px; font-size: 12px; color: var(--muted); }
+.pac-card .pac-badge, .tag {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 10px; font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+}
+.pac-card .pac-badge { margin-top: 12px; }
+
+/* ---------- Ficha del paciente ---------- */
+.ficha-header { border-bottom: 1px solid var(--border); padding-bottom: 22px; }
+.ficha-avatar {
+  border-radius: 0;
+  background: transparent;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.ficha-info h2 { font-size: 24px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.ficha-info p { color: var(--muted); font-weight: 300; }
+.tag-obj { background: var(--accent); color: var(--bg); }
+.tag-les {
+  background: #fff;
+  border: 0;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.tabs { border-bottom: 1px solid var(--border); }
+.tab-btn {
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tab-btn.active { color: var(--text); border-bottom: 2px solid var(--accent); background: transparent; }
+
+.rutina-item {
+  border-radius: 0;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  box-shadow: none;
+  background: #fff;
+}
+.rutina-item:hover { border-color: var(--border); border-left-color: var(--accent); box-shadow: 0 8px 20px rgba(60,57,58,.08); }
+.rutina-item .ri-icon { border-radius: 0; background: transparent; border: 1.5px solid var(--accent); color: var(--accent); }
+.rutina-item .ri-name { font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.rutina-item .ri-meta { color: var(--muted); }
+
+/* ---------- Editor de rutina ---------- */
+.stab {
+  border-radius: 0;
+  border: 1px solid #d3cabd;
+  background: #fff;
+  color: var(--muted);
+  font-size: 11px; font-weight: 500;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+}
+.stab.active { color: var(--bg); border-color: transparent; }
+.stab.s1.active, .stab.s2.active, .stab.s3.active { background: var(--dark); }
+
+.tabla-wrap { border-radius: 0; border: 1px solid var(--border); box-shadow: none; }
+table.rutina-table thead tr { background: var(--dark); }
+table.rutina-table thead th {
+  background: var(--dark);
+  color: var(--accent-light);
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-color: #57534F;
+}
+table.rutina-table tbody tr:nth-child(2n) { background: #fbf8f5; }
+table.rutina-table tbody tr:nth-child(2n+1) { background: #fff; }
+table.rutina-table tbody tr:hover { background: #f3eee4; }
+table.rutina-table td { border-color: var(--border); }
+table.rutina-table td input, table.rutina-table td select {
+  border-radius: 0;
+  border: 1px solid #ddd4c8;
+  background: #fff;
+  color: var(--text);
+  font-size: 12px;
+}
+table.rutina-table td input:focus, table.rutina-table td select:focus { outline: none; border-color: var(--accent); box-shadow: none; }
+.td-blq input, .inp-blq {
+  border: 1px solid var(--accent) !important;
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+/* !important porque estos campos traen colores escritos en línea en el HTML */
+.td-ej select, .sel-ej { font-weight: 500; background: #fff !important; }
+.td-kg input { background: #faf7f2 !important; }
+.btn-yt { color: var(--accent); background: transparent; border-radius: 0; }
+.btn-yt:hover { color: var(--dark); }
+
+.vol-card {
+  border-radius: 0;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+}
+.vol-card .vn { color: var(--accent); font-weight: 600; }
+.vol-card .vg { font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); }
+.vol-card .vl { font-size: 11px; color: var(--muted); }
+
+/* ---------- Evolución de cargas ---------- */
+.carga-row { border-radius: 0; }
+.carga-row:nth-child(2n) { background: #fbf8f5; }
+.carga-row .cr-kg { color: var(--accent); font-weight: 600; }
+
+/* ---------- Varios ---------- */
+.empty .empty-icon { width: 44px; height: 3px; background: var(--accent); margin: 0 auto 16px; font-size: 0; }
+.empty p { color: var(--muted); font-weight: 300; }
+.modal { border-radius: 0; border-top: 4px solid var(--accent); box-shadow: 0 20px 50px rgba(60,57,58,.25); }
+.toast { border-radius: 0; background: var(--dark); color: var(--bg); border-left: 4px solid var(--accent); letter-spacing: 0.04em; }
+</style>
 </head>
 <body>
 
@@ -146,7 +450,7 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
     </div>
   </div>
   <div class="grid-auto" id="lista-pacientes">
-    <div class="empty"><div class="empty-icon">👤</div><p>Cargando...</p></div>
+    <div class="empty"><div class="empty-icon"></div><p>Cargando...</p></div>
   </div>
 </div>
 
@@ -161,13 +465,13 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
         <div id="ficha-tags" style="margin-top:6px"></div>
       </div>
       <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-sm" onclick="editarPaciente()">✏️ Editar</button>
-        <button class="btn btn-sm btn-danger" onclick="eliminarPaciente()">🗑 Eliminar</button>
+        <button class="btn btn-sm" onclick="editarPaciente()">Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="eliminarPaciente()">Eliminar</button>
       </div>
     </div>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('tab-rutinas',this)">📋 Rutinas</button>
-      <button class="tab-btn" onclick="switchTab('tab-cargas',this)">📈 Evolución de cargas</button>
+      <button class="tab-btn active" onclick="switchTab('tab-rutinas',this)">Rutinas</button>
+      <button class="tab-btn" onclick="switchTab('tab-cargas',this)">Evolución de cargas</button>
     </div>
     <div class="tab-panel active" id="tab-rutinas">
       <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
@@ -204,8 +508,8 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
         <div class="form-group" style="margin:0"><label>Nombre de la rutina</label><input id="rut-nombre" placeholder="Ej: Fuerza Semana 1"/></div>
         <div class="form-group" style="margin:0"><label>Fecha</label><input type="date" id="rut-fecha"/></div>
         <div style="display:flex;gap:8px;justify-content:flex-end;align-items:flex-end">
-          <button class="btn" onclick="generarPDFActual()">📄 Descargar PDF</button>
-          <button class="btn btn-primary" onclick="guardarRutina()">💾 Guardar rutina</button>
+          <button class="btn" onclick="generarPDFActual()">Descargar PDF</button>
+          <button class="btn btn-primary" onclick="guardarRutina()">Guardar rutina</button>
         </div>
       </div>
     </div>
@@ -216,7 +520,7 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
         <button class="stab s3" onclick="switchSes(3)">Día 3</button>
       </div>
       <button class="btn btn-sm" onclick="agregarFila()">＋ Agregar fila</button>
-      <button class="btn btn-sm btn-danger" onclick="limpiarSes()">🗑 Limpiar sesión</button>
+      <button class="btn btn-sm btn-danger" onclick="limpiarSes()">Limpiar sesión</button>
     </div>
     <div class="tabla-wrap">
       <table class="rutina-table">
