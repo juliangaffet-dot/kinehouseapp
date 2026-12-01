@@ -533,7 +533,6 @@ const GRUPOS = [
 // ── ESTADO ────────────────────────────────────────────────────────────────────
 let pacienteActual = null;
 let rutinaActual = null;
-let chatRutina = [];   // conversación del asistente para la rutina actual (memoria por rutina)
 let editandoPacId = null;
 let currentSes = 1;
 const sesState = {1:[], 2:[], 3:[]};
@@ -708,7 +707,6 @@ async function cargarRutinas() {
 
 function nuevaRutina() {
   rutinaActual = null;
-  chatRutina = [];
   sesState[1] = []; sesState[2] = []; sesState[3] = [];
   initSesiones();
   currentSes = 1;
@@ -724,7 +722,6 @@ async function abrirRutina(id) {
   const res = await fetch(`/api/rutinas/${id}`);
   const r = await res.json();
   rutinaActual = r;
-  chatRutina = Array.isArray(r.chat) ? r.chat : [];
   // sesiones puede ser array [d1,d2,d3] o objeto {1:d1, 2:d2, 3:d3}
   [1,2,3].forEach(s => {
     const datos = Array.isArray(r.sesiones) ? r.sesiones[s-1] : r.sesiones[s];
@@ -749,17 +746,17 @@ async function guardarRutina() {
   if (rutinaActual) {
     await fetch(`/api/rutinas/${rutinaActual.id}`, {
       method:'PUT', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ nombre, fecha, dias, chat: chatRutina })
+      body: JSON.stringify({ nombre, fecha, dias })
     });
-    rutinaActual = { ...rutinaActual, nombre, fecha, dias, chat: chatRutina };
+    rutinaActual = { ...rutinaActual, nombre, fecha, dias };
     toast('✅ Rutina actualizada');
   } else {
     const res = await fetch(`/api/pacientes/${pacienteActual.id}/rutinas`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ nombre, fecha, dias, chat: chatRutina })
+      body: JSON.stringify({ nombre, fecha, dias })
     });
     const { id } = await res.json();
-    rutinaActual = { id, nombre, fecha, dias, chat: chatRutina };
+    rutinaActual = { id, nombre, fecha, dias };
     toast('✅ Rutina guardada');
   }
 }
@@ -1242,240 +1239,3 @@ cargarPacientes();
 document.addEventListener('keydown', e => {
   if (e.key==='Escape') document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
 });
-
-// ════════════════════════════════════════════════════════════════════════════
-// ASISTENTE DE IA PARA ARMAR RUTINAS
-// ════════════════════════════════════════════════════════════════════════════
-function abrirModalIA() {
-  document.getElementById('ia-input').value = '';
-  document.getElementById('reglas-box').style.display = 'none';
-  // mostrar/ocultar la sección "reglas de este paciente" según haya paciente
-  const labelPac = document.getElementById('reglas-pac-label');
-  const boxPac = document.getElementById('reglas-paciente');
-  const optPac = document.querySelector('#nueva-regla-tipo option[value="paciente"]');
-  if (pacienteActual) {
-    if (labelPac) labelPac.style.display = '';
-    if (boxPac) boxPac.style.display = '';
-    if (optPac) optPac.style.display = '';
-  } else {
-    if (labelPac) labelPac.style.display = 'none';
-    if (boxPac) boxPac.style.display = 'none';
-    if (optPac) optPac.style.display = 'none';
-    document.getElementById('nueva-regla-tipo').value = 'general';
-  }
-  cargarReglas();
-  renderChat();
-  abrirModal('modal-ia');
-  setTimeout(() => { const i = document.getElementById('ia-input'); if (i) i.focus(); }, 100);
-}
-
-function toggleReglas() {
-  const box = document.getElementById('reglas-box');
-  box.style.display = box.style.display === 'none' ? 'block' : 'none';
-}
-
-async function cargarReglas() {
-  try {
-    let url = '/api/reglas';
-    if (pacienteActual) url += '?paciente_id=' + pacienteActual.id;
-    const res = await fetch(url);
-    const data = await res.json();
-    renderReglas('reglas-generales', data.generales || []);
-    renderReglas('reglas-paciente', data.paciente || []);
-  } catch(e) {}
-}
-
-function renderReglas(contId, reglas) {
-  const cont = document.getElementById(contId);
-  if (!cont) return;
-  if (!reglas.length) {
-    cont.innerHTML = '<div style="font-size:12px;color:#b5ad9e;font-style:italic">Sin indicaciones aún</div>';
-    return;
-  }
-  cont.innerHTML = reglas.map(r => `
-    <div style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fff;border:1px solid var(--border);border-radius:6px;margin-bottom:4px">
-      <span style="flex:1;font-size:12px">${escapeHtml(r.texto)}</span>
-      <button onclick="borrarRegla(${r.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:13px" title="Borrar">✕</button>
-    </div>
-  `).join('');
-}
-
-function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-async function agregarRegla() {
-  const inp = document.getElementById('nueva-regla');
-  const texto = inp.value.trim();
-  if (!texto) { toast('Escribí la indicación'); return; }
-  const tipo = document.getElementById('nueva-regla-tipo').value;
-  const body = { texto };
-  if (tipo === 'paciente' && pacienteActual) body.paciente_id = pacienteActual.id;
-  try {
-    await fetch('/api/reglas', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
-    inp.value = '';
-    cargarReglas();
-    toast('✅ Indicación guardada');
-  } catch(e) { toast('Error al guardar'); }
-}
-
-async function borrarRegla(id) {
-  try {
-    await fetch('/api/reglas/' + id, { method:'DELETE' });
-    cargarReglas();
-  } catch(e) {}
-}
-
-// Captura la rutina que está en pantalla (los 3 días) para mandarla como base a corregir.
-// Devuelve un array de días; cada día es un array de filas con contenido real.
-// ════════════════════════════════════════════════════════════════════════════
-// CHAT DEL ASISTENTE (memoria por rutina)
-// chatRutina: array de { rol:'user'|'assistant', texto }
-// ════════════════════════════════════════════════════════════════════════════
-
-function renderChat() {
-  const cont = document.getElementById('ia-chat-msgs');
-  if (!cont) return;
-  if (!chatRutina.length) {
-    cont.innerHTML = `<div style="color:var(--muted);font-size:13px;text-align:center;margin:auto;padding:16px">
-      Contale al asistente qué rutina necesitás para empezar.<br>Ej: "Armá una rutina de 3 días, vuelta a correr post esguince de tobillo".
-    </div>`;
-    return;
-  }
-  cont.innerHTML = chatRutina.map(m => {
-    if (m.rol === 'user') {
-      return `<div style="align-self:flex-end;max-width:85%;background:var(--primary);color:#fff;padding:8px 11px;border-radius:12px 12px 3px 12px;font-size:13px;white-space:pre-wrap">${escapeHtml(m.texto)}</div>`;
-    }
-    return `<div style="align-self:flex-start;max-width:85%;background:#fff;border:1px solid var(--border);padding:8px 11px;border-radius:12px 12px 12px 3px;font-size:13px;white-space:pre-wrap">${escapeHtml(m.texto)}</div>`;
-  }).join('');
-  cont.scrollTop = cont.scrollHeight;
-}
-
-function iaInputKeydown(e) {
-  // Enter envía, Shift+Enter hace salto de línea
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    enviarMensajeIA();
-  }
-}
-
-function nuevaConversacionIA() {
-  if (chatRutina.length && !confirm('¿Empezar una conversación nueva? Se borra el chat de esta rutina (la rutina cargada no se toca).')) return;
-  chatRutina = [];
-  renderChat();
-  guardarChatSiPersistida();
-}
-
-// Captura la rutina que está en pantalla (los 3 días) como base para el asistente
-function rutinaActualParaIA() {
-  guardarSesActual();
-  const dias = [];
-  [1,2,3].forEach(s => {
-    const filas = (sesState[s] || [])
-      .filter(r => (r.cat && r.cat.trim()) || (r.ej && r.ej.trim()))
-      .map(r => ({
-        blq: r.blq || '', cat: r.cat || '', ej: r.ej || '',
-        ser: r.ser || '', r1: r.r1 || '', r2: r.r2 || '', r3: r.r3 || '', r4: r.r4 || '',
-        obs: r.obs || ''
-      }));
-    dias.push(filas);
-  });
-  return dias;
-}
-
-async function enviarMensajeIA() {
-  const inp = document.getElementById('ia-input');
-  const texto = inp.value.trim();
-  if (!texto) { toast('Escribí un mensaje'); return; }
-
-  chatRutina.push({ rol: 'user', texto });
-  inp.value = '';
-  renderChat();
-
-  const cont = document.getElementById('ia-chat-msgs');
-  const pens = document.createElement('div');
-  pens.style.cssText = 'align-self:flex-start;background:#fff;border:1px solid var(--border);padding:8px 11px;border-radius:12px;font-size:13px;color:var(--muted)';
-  pens.textContent = '✍️ pensando...';
-  cont.appendChild(pens); cont.scrollTop = cont.scrollHeight;
-
-  const btn = document.getElementById('ia-btn-enviar');
-  btn.disabled = true; inp.disabled = true;
-
-  try {
-    const body = { mensajes: chatRutina, rutinaActual: rutinaActualParaIA() };
-    if (pacienteActual) {
-      body.paciente = {
-        id: pacienteActual.id, nombre: pacienteActual.nombre,
-        edad: pacienteActual.edad, objetivo: pacienteActual.objetivo, lesiones: pacienteActual.lesiones
-      };
-    }
-    const res = await fetch('/api/generar-rutina', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
-    const data = await res.json();
-
-    if (!data.ok) {
-      chatRutina.pop();
-      renderChat();
-      toast(data.error || 'No se pudo procesar');
-    } else {
-      chatRutina.push({ rol: 'assistant', texto: data.respuesta || 'Listo.' });
-      if (data.rutina && Array.isArray(data.rutina.dias)) {
-        aplicarRutinaDias(data.rutina);
-      } else if (data.rutina && data.rutina.nombre) {
-        const nom = document.getElementById('rut-nombre');
-        if (nom && !nom.value) nom.value = data.rutina.nombre;
-      }
-      renderChat();
-      guardarChatSiPersistida();
-    }
-  } catch (e) {
-    chatRutina.pop();
-    renderChat();
-    toast('Error de conexión, probá de nuevo');
-  }
-  btn.disabled = false; inp.disabled = false;
-  inp.focus();
-}
-
-// Si la rutina ya está guardada, persistimos el chat (y el estado actual) sin intervención.
-async function guardarChatSiPersistida() {
-  if (!rutinaActual || !rutinaActual.id) return; // rutina nueva: el chat se guarda al "Guardar rutina"
-  try {
-    guardarSesActual();
-    const nombre = document.getElementById('rut-nombre').value.trim() || rutinaActual.nombre || 'Rutina';
-    const fecha = document.getElementById('rut-fecha').value || rutinaActual.fecha || hoy();
-    const dias = { 1: sesState[1], 2: sesState[2], 3: sesState[3] };
-    await fetch(`/api/rutinas/${rutinaActual.id}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, fecha, dias, chat: chatRutina })
-    });
-    rutinaActual = { ...rutinaActual, nombre, fecha, dias, chat: chatRutina };
-  } catch (e) {}
-}
-
-// Aplica al armador la rutina (nombre + días) que devolvió el asistente
-function aplicarRutinaDias(rutina) {
-  if (!rutina || !Array.isArray(rutina.dias)) return;
-  if (rutina.nombre) document.getElementById('rut-nombre').value = rutina.nombre;
-  const fechaInp = document.getElementById('rut-fecha');
-  if (fechaInp && !fechaInp.value) fechaInp.value = hoy();
-
-  sesState[1] = []; sesState[2] = []; sesState[3] = [];
-  rutina.dias.forEach((filasDia, idx) => {
-    const s = idx + 1;
-    if (s > 3) return;
-    sesState[s] = (filasDia || []).map(f => ({
-      blq: f.blq || '', cat: f.cat || '', ej: f.ej || '',
-      ser: f.ser != null ? String(f.ser) : '',
-      r1: f.r1 != null ? String(f.r1) : '',
-      r2: f.r2 != null ? String(f.r2) : '',
-      r3: f.r3 != null ? String(f.r3) : '',
-      r4: f.r4 != null ? String(f.r4) : '',
-      kg1:'', kg2:'', kg3:'', kg4:'',
-      obs: f.obs || (f.nuevo ? '⚠ ejercicio nuevo (fuera del banco)' : '')
-    }));
-  });
-  [1,2,3].forEach(s => { if (!sesState[s].length) sesState[s] = defaultFilas(); });
-  currentSes = 1;
-  document.querySelectorAll('.stab').forEach((b,i) => b.classList.toggle('active', i===0));
-  renderSesion();
-}
