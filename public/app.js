@@ -919,201 +919,227 @@ const LOGO_KH = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAAA3CAYAAAA2Y
 function generarPDF(paciente, nombreRutina, fecha, dias) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-  const W = 210, H = 297, ML = 8, MR = 8;
+  const W = 210, H = 297, ML = 11, MR = 11;
   const CW = W - ML - MR;
 
-  // Paleta de marca (referencia)
-  const OLIVE     = [138,140,109];   // fondo oliva de la página
-  const OLIVE_DK  = [86,88,58];      // acentos
-  const DARK      = [38,38,34];      // header de día casi negro (como Canva)
-  const CREAM     = [233,229,212];   // banda crema
-  const INK       = [45,45,42];      // texto principal
-  const MUTED     = [122,120,98];    // texto secundario
-  const WHITE     = [255,255,255];
-  const BORDER    = [214,210,190];
+  // ── Paleta ──
+  const OLIVE    = [138,140,82];    // olivo de marca
+  const OLIVE_DK = [95,97,52];      // olivo oscuro (textos de acento)
+  const DARK     = [58,58,48];      // barras de día (charcoal-olivo)
+  const INK      = [42,42,36];      // texto principal
+  const MUTED    = [140,135,122];   // texto secundario
+  const CREAM    = [236,232,214];   // texto claro sobre oscuro
+  const LINE     = [228,223,206];   // bordes suaves
+  const ROWALT   = [250,249,243];   // fila alterna muy suave
+  const WHITE    = [255,255,255];
 
-  // ══════════════════════════════════════════════
-  // Función que pinta el "papel" de una página:
-  //   - fondo oliva a toda página
-  //   - banda crema arriba (full bleed) con textura
-  //   - logo real KINE HOUSE arriba a la derecha
-  // Se llama al inicio Y en cada addPage.
-  // ══════════════════════════════════════════════
-  const BAND_H = 34;
-  function pintarFondo() {
-    // fondo oliva a TODA la página
-    doc.setFillColor(...OLIVE);
-    doc.rect(0, 0, W, H, 'F');
-    // banda crema full-bleed arriba (con textura)
-    doc.setFillColor(...CREAM);
-    doc.rect(0, 0, W, BAND_H, 'F');
-    doc.setFillColor(223, 218, 199);
-    let seed = 7;
-    const rnd = () => { seed = (seed*9301 + 49297) % 233280; return seed/233280; };
-    for (let i=0; i<650; i++) doc.circle(rnd()*W, rnd()*BAND_H, 0.14, 'F');
-    // logo real arriba a la derecha
-    const LW = 32, LH = LW/2.16;
-    try { doc.addImage(LOGO_KH, 'PNG', W-MR-LW, 5, LW, LH); } catch(e){}
+  // fondo blanco
+  doc.setFillColor(...WHITE); doc.rect(0,0,W,H,'F');
+
+  function up(s){ return String(s==null?'':s).toUpperCase(); }
+  function fechaCompacta(s){
+    if(!s) return '—';
+    const d=new Date(s.includes('T')?s:s+'T12:00:00');
+    const M=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+    return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
   }
 
-  pintarFondo();
+  // ════════ ENCABEZADO (solo página 1) ════════
+  // Logo wordmark a la izquierda
+  const LW = 46, LH = LW/2.16;
+  try { doc.addImage(LOGO_KH, 'PNG', ML, 12, LW, LH); } catch(e){}
 
-  // ══════════ Encabezado: todo dentro de la banda crema ══════════
-  // Nombre del paciente (grande)
-  doc.setTextColor(...OLIVE_DK);
-  doc.setFont('helvetica','bold');
-  doc.setFontSize(18);
-  doc.text((paciente.nombre||'Paciente').toUpperCase(), ML, 13);
-  // Lic + matrícula
-  doc.setFont('helvetica','normal');
-  doc.setFontSize(7.5);
+  // Derecha: eyebrow + nombre paciente + profesional
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+  doc.setTextColor(...OLIVE);
+  doc.text('P L A N   D E   E N T R E N A M I E N T O', W-MR, 15, {align:'right'});
+  doc.setFont('helvetica','bold'); doc.setFontSize(21);
+  doc.setTextColor(...INK);
+  doc.text(up(paciente.nombre||'Paciente'), W-MR, 24, {align:'right'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
-  doc.text('Lic. Julian Gaffet   ·   M.P. 1321', ML, 18.5);
-  // Nombre de la rutina + fecha
-  doc.setFont('helvetica','bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(...OLIVE_DK);
-  doc.text(nombreRutina || 'Rutina', ML, 26);
-  doc.setFont('helvetica','normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...MUTED);
-  let metaObj = formatFecha(fecha);
-  if (paciente.objetivo) metaObj += '   ·   Objetivo: ' + paciente.objetivo;
-  if (paciente.lesiones) metaObj += '   ·   Lesiones: ' + paciente.lesiones;
-  doc.text(metaObj, ML, 31);
+  doc.text('Lic. Julián Gaffet · M.P. 1321', W-MR, 29.5, {align:'right'});
 
-  let y = BAND_H + 5;
+  // ════════ BARRA DE DATOS ════════
+  let y = 38;
+  const chipH = 12, gap = 4;
+  // PERÍODO — chip olivo lleno
+  const w1 = 30;
+  doc.setFillColor(...OLIVE); doc.roundedRect(ML, y, w1, chipH, 2, 2, 'F');
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.3); doc.setTextColor(...CREAM);
+  doc.text('P E R Í O D O', ML+4, y+4.3);
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...WHITE);
+  doc.text(up(nombreRutina||'—'), ML+4, y+9.3);
+  // FECHA — chip bordeado
+  const w2 = 42, x2 = ML+w1+gap;
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.4);
+  doc.roundedRect(x2, y, w2, chipH, 2, 2, 'S');
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.3); doc.setTextColor(...OLIVE);
+  doc.text('F E C H A', x2+4, y+4.3);
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...INK);
+  doc.text(fechaCompacta(fecha), x2+4, y+9.3);
+  // OBJETIVO — chip bordeado
+  const w3 = 34, x3 = x2+w2+gap;
+  doc.roundedRect(x3, y, w3, chipH, 2, 2, 'S');
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.3); doc.setTextColor(...OLIVE);
+  doc.text('O B J E T I V O', x3+4, y+4.3);
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...INK);
+  doc.text(up(paciente.objetivo||'—'), x3+4, y+9.3);
+  // LESIONES — resto, con acento olivo a la izquierda
+  const x4 = x3+w3+gap+3, xEnd = W-MR;
+  if (paciente.lesiones && paciente.lesiones.trim()) {
+    doc.setFillColor(...OLIVE); doc.rect(x4, y, 1.4, chipH, 'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.3); doc.setTextColor(...OLIVE);
+    doc.text('L E S I O N E S', x4+4, y+4.3);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    const les = doc.splitTextToSize(paciente.lesiones.trim(), xEnd-(x4+4));
+    doc.text(les.slice(0,2), x4+4, y+8.3);
+  }
 
-  // ══════════ TABLAS por día ══════════
-  const rowH = 6.5;
-  [1,2,3].forEach(si => {
-    const filas = (dias[si]||[]).filter(r => r.ej && r.ej.trim());
-    if (!filas.length) return;
-    if (y + 16 + filas.length*rowH > H-18) {
-      doc.addPage(); pintarFondo(); y = BAND_H + 6;
-    }
+  y += chipH + 7;
 
-    // Header del día (oscuro casi negro, como Canva)
-    doc.setFillColor(...DARK);
-    doc.roundedRect(ML, y, CW, 8, 1.5, 1.5, 'F');
-    doc.setFont('helvetica','bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...CREAM);
-    doc.text('DIA ' + si, ML+4, y+5.5);
-    doc.setFont('helvetica','normal');
-    doc.setFontSize(7);
-    doc.setTextColor(230,228,210);
-    doc.text(filas.length + ' ejercicios  -  Click en el ejercicio para ver el video', W-MR-4, y+5.5, {align:'right'});
-    y += 9;
+  // ════════ COLUMNAS ════════
+  const cols = [
+    {k:'blq', label:'BLQ',    w:11, align:'c'},
+    {k:'ej',  label:'EJERCICIO', w:56, align:'l'},
+    {k:'ser', label:'SER.',   w:10, align:'c'},
+    {k:'r1',  label:'R1',     w:9,  align:'c'},
+    {k:'r2',  label:'R2',     w:9,  align:'c'},
+    {k:'r3',  label:'R3',     w:9,  align:'c'},
+    {k:'r4',  label:'R4',     w:9,  align:'c'},
+    {k:'kg1', label:'KG S1',  w:12, align:'kg'},
+    {k:'kg2', label:'KG S2',  w:12, align:'kg'},
+    {k:'kg3', label:'KG S3',  w:12, align:'kg'},
+    {k:'kg4', label:'KG S4',  w:12, align:'kg'},
+    {k:'obs', label:'OBS.',   w:CW-(11+56+10+9*4+12*4), align:'l'},
+  ];
+  function colX(i){ let x=ML; for(let j=0;j<i;j++) x+=cols[j].w; return x; }
 
-    const cols = [
-      {label:'BLQ', w:10, align:'center'},
-      {label:'EJERCICIO', w:50, align:'left'},
-      {label:'SER.', w:9, align:'center'},
-      {label:'R1',  w:8, align:'center'},
-      {label:'R2',  w:8, align:'center'},
-      {label:'R3',  w:8, align:'center'},
-      {label:'R4',  w:8, align:'center'},
-      {label:'KG S1', w:12, align:'center'},
-      {label:'KG S2', w:12, align:'center'},
-      {label:'KG S3', w:12, align:'center'},
-      {label:'KG S4', w:12, align:'center'},
-    ];
-    const usleft = cols.reduce((a,c)=>a+c.w,0);
-    cols.push({label:'OBS.', w:CW-usleft, align:'left'});
-    const BLQ_W = cols[0].w;
+  const dayHeaderH = 7, colHeadH = 5, rowH = 6.1, gapDia = 3;
 
-    // Función que dibuja el header de columnas (oscuro)
-    const drawColHeader = () => {
-      doc.setFillColor(...DARK);
-      doc.rect(ML, y, CW, 6, 'F');
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(6.8);
-      doc.setTextColor(...CREAM);
-      let xh = ML;
-      cols.forEach(c => {
-        if (c.align==='center') doc.text(c.label, xh+c.w/2, y+4, {align:'center'});
-        else doc.text(c.label, xh+2, y+4);
-        xh += c.w;
-      });
-      y += 6;
-    };
-    drawColHeader();
+  function pintarPie(pageNum, totalPages) {
+    // línea + nota
+    doc.setDrawColor(...OLIVE); doc.setLineWidth(0.4);
+    doc.line(ML, H-16, W-MR, H-16);
+    doc.setFont('helvetica','italic'); doc.setFontSize(7); doc.setTextColor(...OLIVE);
+    doc.text('Los ejercicios son enlaces: tocalos para ver el video de técnica en YouTube.', ML, H-12);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...MUTED);
+    doc.text(pageNum + '/' + totalPages, W-MR, H-12, {align:'right'});
+    // barra oscura full-bleed
+    doc.setFillColor(...DARK); doc.rect(0, H-9, W, 9, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...CREAM);
+    doc.text('KINE HOUSE', ML, H-3.4);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(210,206,188);
+    doc.text('@kinehouse__', W*0.34, H-3.4, {align:'center'});
+    doc.text('reservas-kinehouse.up.railway.app', W*0.60, H-3.4, {align:'center'});
+    doc.text('Cmte. Piedrabuena 820 · Salta', W-MR, H-3.4, {align:'right'});
+  }
 
-    const tablaTop = y;  // arranca el cuerpo de la tabla
+  function headerColumnas(yy) {
+    doc.setFont('helvetica','bold'); doc.setFontSize(6.3); doc.setTextColor(...OLIVE);
+    cols.forEach((c,i)=>{
+      const x=colX(i);
+      if (c.align==='l') doc.text(c.label, x+(c.k==='blq'?0:2), yy+3.7);
+      else doc.text(c.label, x+c.w/2, yy+3.7, {align:'center'});
+    });
+  }
+
+  function dibujarDia(si, filas, yy) {
+    // barra del día
+    doc.setFillColor(...DARK); doc.roundedRect(ML, yy, CW, dayHeaderH, 1.8, 1.8, 'F');
+    doc.setFillColor(...OLIVE); doc.rect(ML+4, yy+2.6, 4, 2.3, 'F'); // dash olivo
+    doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(...CREAM);
+    doc.text('D Í A  ' + si, ML+11, yy+5.2);
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.6); doc.setTextColor(170,172,120);
+    doc.text(filas.length + ' EJERCICIOS · TOCÁ EL EJERCICIO PARA VER EL VIDEO', W-MR-3, yy+5.0, {align:'right'});
+    yy += dayHeaderH + 1.5;
+    headerColumnas(yy);
+    yy += colHeadH;
 
     filas.forEach((r, ri) => {
-      if (y+rowH > H-16) {
-        doc.addPage(); pintarFondo(); y = BAND_H + 6;
-        drawColHeader();
+      if (ri % 2 === 1) { doc.setFillColor(...ROWALT); doc.rect(ML, yy, CW, rowH, 'F'); }
+      // BLQ chip
+      const bx = colX(0);
+      if (r.blq) {
+        doc.setDrawColor(...OLIVE); doc.setLineWidth(0.35);
+        doc.roundedRect(bx+1, yy+1.3, 8.5, rowH-2.6, 1.3, 1.3, 'S');
+        doc.setFont('helvetica','bold'); doc.setFontSize(6.6); doc.setTextColor(...OLIVE_DK);
+        doc.text(r.blq, bx+1+4.25, yy+rowH/2+1.3, {align:'center'});
       }
-      // fondo de la fila completa (alternamos blanco / tinte oliva muy claro)
-      doc.setFillColor(...(ri%2===0 ? WHITE : [237,238,225]));
-      doc.rect(ML, y, CW, rowH, 'F');
-
-      let xc = ML;
-      // BLQ (texto oliva oscuro, sin franja de color)
-      doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...OLIVE_DK);
-      doc.text(r.blq||'', xc+BLQ_W/2, y+4.4, {align:'center'});
-      xc += BLQ_W;
-
-      // Ejercicio + link a video (con subrayado)
-      const ejNombre = r.ej || '';
-      const ytUrl = getVideoUrl(ejNombre);
-      doc.setFont('helvetica','normal'); doc.setFontSize(8.3); doc.setTextColor(...INK);
-      let ejLabel = ejNombre;
-      while (doc.getTextWidth(ejLabel) > cols[1].w-4 && ejLabel.length > 5) ejLabel = ejLabel.slice(0,-1);
-      if (ejLabel !== ejNombre) ejLabel += '…';
-      if (ytUrl) {
-        doc.textWithLink(ejLabel, xc+2, y+4.2, { url: ytUrl });
-        doc.setDrawColor(...OLIVE);
-        doc.setLineWidth(0.2);
-        doc.line(xc+2, y+5.2, xc+2+doc.getTextWidth(ejLabel), y+5.2);
-      } else {
-        doc.text(ejLabel, xc+2, y+4.2);
+      // EJERCICIO + link
+      const ex = colX(1);
+      const ej = r.ej || '';
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.2); doc.setTextColor(...INK);
+      let label = ej;
+      const maxw = cols[1].w - 7;
+      while (doc.getTextWidth(label) > maxw && label.length>4) label = label.slice(0,-1);
+      if (label !== ej) label += '…';
+      const url = getVideoUrl(ej);
+      const ty = yy+rowH/2+1.4;
+      doc.text(label, ex+2, ty);
+      const lw = doc.getTextWidth(label);
+      if (url) {
+        doc.setFillColor(...OLIVE);
+        const tx = ex+2+lw+2.2;
+        doc.triangle(tx, ty-1.7, tx, ty+0.5, tx+1.9, ty-0.6, 'F');
+        doc.link(ex+1.5, yy+1, lw+6, rowH-2, { url });
       }
-      xc += cols[1].w;
-
-      // Resto de columnas
-      const resto = [r.ser||'', r.r1||'', r.r2||'', r.r3||'', r.r4||'', r.kg1||'', r.kg2||'', r.kg3||'', r.kg4||'', r.obs||''];
-      doc.setFont('helvetica','normal'); doc.setFontSize(7.8); doc.setTextColor(...INK);
-      for (let i=0; i<resto.length; i++){
-        const col = cols[2+i]; if(!col) break;
-        const txt = String(resto[i]||'');
-        if (col.align==='center') doc.text(txt, xc+col.w/2, y+4.4, {align:'center'});
-        else doc.text(txt.substring(0,24), xc+2, y+4.4);
-        xc += col.w;
+      // SER + R1..R4
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...INK);
+      [['ser',2],['r1',3],['r2',4],['r3',5],['r4',6]].forEach(([k,ci])=>{
+        const v = r[k]; if (v==null||v==='') return;
+        doc.text(String(v), colX(ci)+cols[ci].w/2, yy+rowH/2+1.4, {align:'center'});
+      });
+      // KG S1..S4 casilleros vacíos
+      [7,8,9,10].forEach(ci=>{
+        const x=colX(ci);
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.3);
+        doc.roundedRect(x+1.5, yy+1.3, cols[ci].w-3, rowH-2.6, 1, 1, 'S');
+      });
+      // OBS
+      const ob = r.obs || '';
+      if (ob) {
+        doc.setFont('helvetica','italic'); doc.setFontSize(6.8); doc.setTextColor(...MUTED);
+        let o = ob; const ow = cols[11].w-3;
+        while (doc.getTextWidth(o) > ow && o.length>3) o=o.slice(0,-1);
+        doc.text(o, colX(11)+2, yy+rowH/2+1.3);
       }
-      // líneas divisorias verticales suaves entre columnas de datos
-      doc.setDrawColor(...BORDER); doc.setLineWidth(0.1);
-      let xl = ML + BLQ_W + cols[1].w;
-      for (let ci=2; ci<cols.length; ci++){ doc.line(xl, y, xl, y+rowH); xl += cols[ci].w; }
-      // separador horizontal
-      doc.line(ML+BLQ_W, y+rowH, ML+CW, y+rowH);
-      y += rowH;
+      // separador
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.15);
+      doc.line(ML, yy+rowH, ML+CW, yy+rowH);
+      yy += rowH;
     });
-
-    // borde exterior de la tabla
-    doc.setDrawColor(...DARK); doc.setLineWidth(0.2);
-    doc.rect(ML, tablaTop, CW, y-tablaTop);
-    y += 6;
-  });
-
-  // ══════════ Pie de página en cada página ══════════
-  const totalPages = doc.internal.getNumberOfPages();
-  for(let i=1; i<=totalPages; i++){
-    doc.setPage(i);
-    // barra crema en el pie
-    doc.setFillColor(...CREAM);
-    doc.rect(0, H-10, W, 10, 'F');
-    doc.setFont('helvetica','italic'); doc.setFontSize(7); doc.setTextColor(...OLIVE_DK);
-    doc.text('Los ejercicios son enlaces: tocalos para ver el video de tecnica en YouTube.', ML, H-3.5);
-    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(...MUTED);
-    doc.text(i + ' / ' + totalPages, W-MR, H-3.5, {align:'right'});
+    return yy + gapDia;
   }
 
+  // ── Armar lista de días con contenido ──
+  const diasList = [];
+  [1,2,3].forEach(si=>{
+    const filas = (dias[si]||[]).filter(r=> r.ej && r.ej.trim());
+    if (filas.length) diasList.push({si, filas});
+  });
+
+  // Paginación simple
+  const BOTTOM = H - 18;
+  let page = 1;
+  diasList.forEach((d, idx)=>{
+    const alto = dayHeaderH + 1.5 + colHeadH + d.filas.length*rowH + gapDia;
+    if (y + alto > BOTTOM && y > 58) {
+      doc.addPage(); page++;
+      doc.setFillColor(...WHITE); doc.rect(0,0,W,H,'F');
+      // mini-encabezado en páginas siguientes
+      try { doc.addImage(LOGO_KH, 'PNG', ML, 10, 34, 34/2.16); } catch(e){}
+      doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...INK);
+      doc.text(up(paciente.nombre||''), W-MR, 18, {align:'right'});
+      y = 30;
+    }
+    y = dibujarDia(d.si, d.filas, y);
+  });
+  const totalPages = doc.getNumberOfPages();
+  for (let i=1;i<=totalPages;i++){ doc.setPage(i); pintarPie(i, totalPages); }
+
   doc.save('rutina_' + (paciente.nombre||'paciente').replace(/ /g,'_') + '_' + (nombreRutina||'').replace(/ /g,'_') + '.pdf');
-  toast('PDF descargado');
+  if (typeof toast==='function') toast('PDF descargado');
 }
 
 // ── EVOLUCIÓN DE CARGAS ───────────────────────────────────────────────────────
