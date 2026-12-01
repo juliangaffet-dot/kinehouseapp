@@ -217,7 +217,6 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
       </div>
       <button class="btn btn-sm" onclick="agregarFila()">＋ Agregar fila</button>
       <button class="btn btn-sm btn-danger" onclick="limpiarSes()">🗑 Limpiar sesión</button>
-      <button class="btn btn-sm btn-primary" onclick="abrirModalIA()" style="margin-left:auto">✨ Armar con IA</button>
     </div>
     <div class="tabla-wrap">
       <table class="rutina-table">
@@ -267,50 +266,6 @@ table.rutina-table td input:focus,table.rutina-table td select:focus{outline:non
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-ia">
-  <div class="modal" style="max-width:600px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <h3 style="margin:0">✨ Asistente de rutina</h3>
-      <button class="btn btn-sm" onclick="nuevaConversacionIA()" title="Empezar la conversación de cero (no borra la rutina)" style="font-size:11px">🔄 Nueva conversación</button>
-    </div>
-    <p style="color:var(--muted);font-size:13px;margin:6px 0 10px">Charlá con el asistente como por chat. Recuerda todo lo hablado en esta rutina: pedile que la arme y después decile qué cambiar. La conversación se guarda junto con la rutina.</p>
-
-    <div id="ia-chat-msgs" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:#faf9f5;min-height:180px;max-height:42vh;overflow-y:auto;margin-bottom:8px;display:flex;flex-direction:column;gap:8px"></div>
-
-    <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:12px">
-      <textarea id="ia-input" rows="2" placeholder="Escribí acá... (ej: armá una rutina de 3 días para vuelta a correr; o: cambiá el B2 por otro ejercicio)" style="flex:1;resize:none" onkeydown="iaInputKeydown(event)"></textarea>
-      <button class="btn btn-primary" id="ia-btn-enviar" onclick="enviarMensajeIA()" style="white-space:nowrap">Enviar ▸</button>
-    </div>
-
-    <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;background:#faf8f2">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <strong style="font-size:13px">📌 Indicaciones guardadas</strong>
-        <button class="btn btn-sm" onclick="toggleReglas()" id="btn-toggle-reglas" style="font-size:11px">Ver / editar</button>
-      </div>
-      <div id="reglas-box" style="display:none">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Reglas generales (todas las rutinas):</div>
-        <div id="reglas-generales" style="margin-bottom:10px"></div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:4px" id="reglas-pac-label">Reglas de este paciente:</div>
-        <div id="reglas-paciente" style="margin-bottom:10px"></div>
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <input id="nueva-regla" placeholder="Escribí una nueva indicación..." style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px"/>
-          <select id="nueva-regla-tipo" style="padding:7px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-            <option value="general">General</option>
-            <option value="paciente">Este paciente</option>
-          </select>
-          <button class="btn btn-sm btn-primary" onclick="agregarRegla()" style="font-size:11px">Agregar</button>
-        </div>
-      </div>
-    </div>
-
-    <div style="background:#f6f2e8;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);margin-bottom:8px">
-      💡 Lo que quieras que respete siempre (en todas las rutinas), guardalo como indicación. Los cambios puntuales de esta rutina, pedíselos por el chat.
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-primary" onclick="cerrarModal('modal-ia')">Cerrar</button>
-    </div>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 <script src="/app.js"></script>
